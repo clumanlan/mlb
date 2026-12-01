@@ -118,7 +118,7 @@ def get_historical_games(date, snapshot_date, api_key):
     ]
 
 
-def get_historical_player_props(event_id, snapshot_date, api_key):
+def get_historical_player_props(event_id, snapshot_date, api_key, markets=None):
     """Fetch pitcher_strikeouts player-prop odds for one event as they stood
     at `snapshot_date` (ISO8601). Same 10x historical billing rate as
     get_historical_games -- restricted to one market to keep backtest cost
@@ -126,7 +126,7 @@ def get_historical_player_props(event_id, snapshot_date, api_key):
     url = f"{HISTORICAL_BASE_URL}/sports/baseball_mlb/events/{event_id}/odds/"
     params = {
         "regions": "us",
-        "markets": HISTORICAL_PROP_MARKETS,
+        "markets": ",".join(markets) if markets else HISTORICAL_PROP_MARKETS,
         "bookmakers": BOOKMAKERS,
         "oddsFormat": "american",
         "date": snapshot_date,
@@ -135,7 +135,7 @@ def get_historical_player_props(event_id, snapshot_date, api_key):
     return envelope["data"]
 
 
-def get_all_historical_player_props(date, api_key, games=None):
+def get_all_historical_player_props(date, api_key, games=None, markets=None):
     """Historical counterpart to get_all_player_props: list every game on
     `date`, then fetch pitcher_strikeouts props for each at a snapshot as
     close to that specific game's own commence_time as the API has data for
@@ -155,8 +155,8 @@ def get_all_historical_player_props(date, api_key, games=None):
     for game in games:
         logger.info(f"Fetching historical props: {game['away_team']} @ {game['home_team']}")
         try:
-            props = get_historical_player_props(game["id"], game["commence_time"], api_key)
-        except Exception as e:
+            props = get_historical_player_props(game["id"], game["commence_time"], api_key, markets=markets)
+        except requests.exceptions.HTTPError as e:
             logger.warning(f"Skipping {game['id']} ({game['away_team']} @ {game['home_team']}): {e}")
             continue
         results.append({"game": game, "props": props})

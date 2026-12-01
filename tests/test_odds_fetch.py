@@ -257,15 +257,16 @@ class TestGetAllHistoricalPlayerProps:
 
     def test_get_all_historical_player_props_skips_a_game_that_404s(self, caplog):
         import logging
+        import requests
         fake_games = [
             {"id": "game1", "away_team": "Yankees", "home_team": "Red Sox", "commence_time": "2025-04-09T17:05:00Z"},
             {"id": "game2", "away_team": "Cubs", "home_team": "Cardinals", "commence_time": "2025-04-09T19:05:00Z"},
         ]
         fake_props = {"id": "game2", "bookmakers": []}
 
-        def props_side_effect(event_id, snapshot_date, api_key):
+        def props_side_effect(event_id, snapshot_date, api_key, markets=None):
             if event_id == "game1":
-                raise Exception("404 Client Error: Not Found")
+                raise requests.exceptions.HTTPError("404 Client Error: Not Found")
             return fake_props
 
         with patch("odds_fetch.get_historical_games", return_value=fake_games), \
@@ -389,3 +390,38 @@ class TestApiKeyRedaction:
         assert "apiKey=REDACTED" in str(exc.value)
         assert "404" in str(exc.value)
         assert exc.value.response.status_code == 404
+
+
+class TestHistoricalPropsMarketsParam:
+    def test_get_historical_player_props_requests_given_markets(self):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {"data": {"bookmakers": []}}
+        mock_resp.headers = {}
+        with patch("odds_fetch.requests.get", return_value=mock_resp) as mock_get:
+            from odds_fetch import get_historical_player_props
+            get_historical_player_props("e1", "2025-04-09T17:00:00Z", api_key="k",
+                                        markets=["pitcher_walks", "pitcher_outs"])
+            assert mock_get.call_args[1]["params"]["markets"] == "pitcher_walks,pitcher_outs"
+
+    def test_get_all_historical_player_props_passes_markets_through(self):
+        games = [{"id": "g1", "away_team": "A", "home_team": "B", "commence_time": "2025-04-09T17:05:00Z"}]
+        with patch("odds_fetch.get_historical_player_props", return_value={"bookmakers": []}) as mock_props, \
+             patch("odds_fetch.time.sleep"):
+            from odds_fetch import get_all_historical_player_props
+            get_all_historical_player_props("2025-04-09", api_key="k", games=games, markets=["batter_hits"])
+            assert mock_props.call_args[1]["markets"] == ["batter_hits"]
+
+
+class TestHistoricalPropsErrorHandling:
+    def test_non_http_error_propagates_instead_of_skipping_every_game(self):
+        # Caught 2026-11-30: a broad `except Exception` turned a programming
+        # error (a TypeError from a signature change) into "skip every game",
+        # so a real run would have paid for listings and written empty days.
+        # Only HTTP errors (the archive's genuine per-event 404s) are skippable.
+        import pytest
+        games = [{"id": "g1", "away_team": "A", "home_team": "B", "commence_time": "2025-04-09T17:05:00Z"}]
+        with patch("odds_fetch.get_historical_player_props", side_effect=TypeError("bad call")):
+            from odds_fetch import get_all_historical_player_props
+            with pytest.raises(TypeError):
+                get_all_historical_player_props("2025-04-09", api_key="k", games=games)
