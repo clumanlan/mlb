@@ -6,6 +6,18 @@ See `ROADMAP.md` for current priorities, the open backlog, and what's next — t
 
 ---
 
+## 2026-11-30 — Historical props backfill generalized to any market
+
+Generalized the strikeout-only `fetch_2025_season_odds.py` into `src/data/scripts/backfill/historical_props.py` ahead of the Dec 1 `batter_hits` pull. It moved out of `k_predictor/` because it now serves four models. The script takes `--markets`, writes each market to its own `raw_data/odds/historical/{market}/{year}/` prefix, and a date requests only the markets it's still missing in S3. The old script and its test were deleted. `fetch_2025_odds.py` is kept, since frozen analyses import from it.
+
+**Schema unified (user's call):** every market uses `player_name` plus a `market` column. The 142 existing strikeout files were rewritten once to match (`pitcher_name` renamed, `market` added). Originals were backed up first, then every rewritten file was verified against its original: 7,110 rows, zero mismatches. No credits were spent.
+
+**Two test-suite fixes found along the way:**
+- `test_integration_odds_fetch.py::test_handler_reraises_when_quota_exceeded` had failed since the 2026-09-05 quota fix. It seeded usage at the old `500` limit, so the quota gate never tripped and the handler fell through to a real HTTP call that 401'd. It now seeds from `QUOTA_LIMIT`. The full suite is green for the first time since then.
+- `get_all_historical_player_props` skipped a game on any `Exception`, so a programming error (seen for real: a `TypeError` from a signature change, while adding `markets=`) silently skipped every game in a day. A live run would have paid for listings and saved empty days. It now skips only `requests.exceptions.HTTPError` (the archive's genuine per-event 404s), and anything else propagates. TDD'd.
+
+---
+
 ## 2026-11-27 — 2025 historical odds backfill started; two `odds_fetch.py` bugs fixed
 
 Checked the Odds API quota during the off-season pause: 20,000 remaining, 0 used. The FAQ says credits reset on the 1st of every month but says nothing about rollover. Confirmed empirically that they don't roll over: October went mostly unused (the Lambda ran only Oct 1-3), yet November showed exactly 20,000. So the paused months were wasting the $30/mo plan. Decided to spend each month's credits on 2025 historical odds for backtesting, starting with `pitcher_strikeouts` for `k_predictor` since it's the only model with an open real-odds question (the 2026 backtest found no edge on n=1,160).

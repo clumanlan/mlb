@@ -153,9 +153,14 @@ class TestHandlerEndToEnd:
 
     def test_handler_reraises_when_quota_exceeded(self, aws_infra):
         _, ssm = aws_infra
+        from handler import QUOTA_LIMIT
         ssm.put_parameter(
             Name=f"/mlb/odds-api/requests-used/{YEAR}/{MONTH}",
-            Value="500",
+            # Seed at the handler's real limit, not a hard-coded number -- this
+            # used "500" (the old free-tier limit) and silently went stale when
+            # QUOTA_LIMIT became 20000, letting the handler fall through to a
+            # real HTTP call that 401'd instead of tripping the quota gate.
+            Value=str(QUOTA_LIMIT),
             Type="String",
         )
         from handler import handler

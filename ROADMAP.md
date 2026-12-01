@@ -39,7 +39,7 @@ An end-to-end MLB ML system for DraftKings prop research: a shared feature store
 - **After that:** finish walks + outs with spare in-season quota (the daily Lambda needs only ~1,700 a month) or next off-season. The 2026 gaps (opening day to 04-29, and the 08-16 to 08-27 outage) come after, only if a backtest needs them.
 
 **Before Dec 1:**
-1. Generalize `src/models/k_predictor/backtest/fetch_2025_season_odds.py` beyond `pitcher_strikeouts`. Make the market list a parameter, write each market to its own `raw_data/odds/historical/{market}/2025/` prefix, and resume per market. TDD, per `CLAUDE.md`. It probably belongs outside `k_predictor/` once it serves several models.
+1. **[x] Done 2026-11-30.** Generalized into `src/data/scripts/backfill/historical_props.py`, which takes `--markets` and resumes per market. Dec 1 runs are `--markets pitcher_strikeouts` then `--markets batter_hits`.
 2. Rotate the Odds API key (`/mlb/odds-api/api-key` in SSM). The old key was written to a local log before the redaction fix.
 
 **First use of the data:** rerun the `k_predictor` edge report on 2025's full ~2,400 games once complete. That's a test season with no 2026-specific conditions, and a larger sample than the 1,160-start 2026 backtest.
