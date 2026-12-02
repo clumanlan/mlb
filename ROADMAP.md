@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last updated:** 2026-11-27. Full dated history of every session's changes, findings, and corrections now lives in `DECISIONS.md` (newest first) — this file holds only current state and forward-looking backlog. (Split out 2026-09-04; see `DECISIONS.md`'s own top entry for why.)
+**Last updated:** 2026-12-02. Full dated history of every session's changes, findings, and corrections now lives in `DECISIONS.md` (newest first) — this file holds only current state and forward-looking backlog. (Split out 2026-09-04; see `DECISIONS.md`'s own top entry for why.)
 **Purpose:** the one living doc for where this project is going and what's next. Read this first when picking up work after a gap. Update it at the end of any session that changes priorities or ships something on this list — don't let it go stale the way `implementation_plan.md`/`mlb_dashboard_plan.md` did (both deleted 2026-08-19 for exactly this reason).
 
 ---
@@ -25,24 +25,25 @@ An end-to-end MLB ML system for DraftKings prop research: a shared feature store
 
 | Model | Market | 2025 status | Credits left to finish |
 |---|---|---|---|
-| 1. `k_predictor` | `pitcher_strikeouts` | 1,850 of 1,865 games, 2025-03-18 to 2025-08-17 | ~6,200 (565 games, 42 dates) |
-| 2. `hit_predictor` | `batter_hits` | not started | ~26,100 |
+| 1. `k_predictor` | `pitcher_strikeouts` | **done**: 2,394 of 2,415 games, 2025-03-18 to 2025-09-27. Only 2025-09-28 is missing (see below). | ~160 to retry 09-28 |
+| 2. `hit_predictor` | `batter_hits` | 1,255 of 1,266 games, 2025-03-18 to 2025-06-30 | ~12,600 (~1,175 games, 86 dates) |
 | 3. `bb_predictor` | `pitcher_walks` | not started | ~50,400 combined with outs |
 | 3. `short_outing_predictor` | `pitcher_outs` | not started | (combined with walks above) |
 
 `n_pa_predictor` and `batters_faced_predictor` have no direct DK market, so they're skipped.
 
 **Monthly plan:**
-- **Dec 1:** finish `pitcher_strikeouts` (~6,200), then start `batter_hits` from opening day (~13,000, about half the season).
-- **Jan 1:** finish `batter_hits` (~13,100), then start `pitcher_walks` + `pitcher_outs` together (~6,400). Fetching both markets in one call shares the listing cost.
+- **Dec 1, done:** finished `pitcher_strikeouts` and pulled `batter_hits` through 2025-06-30. Used 19,390 credits.
+- **Jan 1:** finish `batter_hits` (~12,600), then start `pitcher_walks` + `pitcher_outs` together (~6,900). Fetching both markets in one call shares the listing cost.
 - **Feb 1:** continue walks + outs (~19,500), reaching about half the season before the pipeline resumes in late March.
 - **After that:** finish walks + outs with spare in-season quota (the daily Lambda needs only ~1,700 a month) or next off-season. The 2026 gaps (opening day to 04-29, and the 08-16 to 08-27 outage) come after, only if a backtest needs them.
 
-**Before Dec 1:**
+**Open items:**
 1. **[x] Done 2026-11-30.** Generalized into `src/data/scripts/backfill/historical_props.py`, which takes `--markets` and resumes per market. Dec 1 runs are `--markets pitcher_strikeouts` then `--markets batter_hits`.
-2. Rotate the Odds API key (`/mlb/odds-api/api-key` in SSM). The old key was written to a local log before the redaction fix.
+2. **[ ] Not done.** Rotate the Odds API key (`/mlb/odds-api/api-key` in SSM). The old key was written to a local log before the redaction fix. Don't rotate during a backfill run, or the remaining requests fail.
+3. **[ ] Optional.** Retry 2025-09-28 strikeouts. The 7am ET listing returned 10 of 15 games, so the script skipped the day without buying props. Likely cause, unconfirmed: the books hadn't posted all final-day games by then. A retry would need a later listing snapshot (~160 credits).
 
-**First use of the data:** rerun the `k_predictor` edge report on 2025's full ~2,400 games once complete. That's a test season with no 2026-specific conditions, and a larger sample than the 1,160-start 2026 backtest.
+**First use of the data, now unblocked:** rerun the `k_predictor` edge report on 2025's ~2,400 games. That's a test season with no 2026-specific conditions, and a larger sample than the 1,160-start 2026 backtest.
 
 ## Production plan (Feature Store / FTI pipelines)
 

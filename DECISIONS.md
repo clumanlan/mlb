@@ -6,6 +6,21 @@ See `ROADMAP.md` for current priorities, the open backlog, and what's next — t
 
 ---
 
+## 2026-12-01 — December backfill: 2025 strikeouts complete, batter hits half done
+
+First run of the generalized `historical_props.py`, on the Dec 1 credit reset (20,000 available, confirmed via a free `/sports` call). Ran `--markets pitcher_strikeouts`, then `--markets batter_hits`, per the user's priority order. Used 19,390 credits.
+
+**Results:**
+- `pitcher_strikeouts`: resumed at 2025-08-18 exactly as the dry check predicted. 2025 is now complete through 2025-09-27: 2,394 of 2,415 games with lines (99.1%), 9,138 rows, 315 pitchers. Cost 5,860.
+- `batter_hits`: 2025-03-18 to 2025-06-30, 1,255 of 1,266 games (99.1%), 44,734 rows, 569 batters. 23 per-game 404s were skipped as designed.
+- The redaction fix worked on real 404s: logs showed `apiKey=REDACTED`, and no log line contained the key.
+
+**One day skipped, not paid for:** 2025-09-28, the season's final day. The 7am ET listing returned 10 of 15 games, so the schedule check skipped props. That's the check doing its job. Cause not investigated. The likely explanation is that books hadn't posted every final-day game by then. Left as an optional retry in `ROADMAP.md`.
+
+**Minor cost leak, accepted:** the budget stop runs after a date's listing call, so 2025-07-01's listing (10 credits) was paid and will be bought again in January. Not worth fixing at 10 credits a month.
+
+---
+
 ## 2026-11-30 — Historical props backfill generalized to any market
 
 Generalized the strikeout-only `fetch_2025_season_odds.py` into `src/data/scripts/backfill/historical_props.py` ahead of the Dec 1 `batter_hits` pull. It moved out of `k_predictor/` because it now serves four models. The script takes `--markets`, writes each market to its own `raw_data/odds/historical/{market}/{year}/` prefix, and a date requests only the markets it's still missing in S3. The old script and its test were deleted. `fetch_2025_odds.py` is kept, since frozen analyses import from it.
