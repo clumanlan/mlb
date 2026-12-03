@@ -119,10 +119,11 @@ def get_historical_games(date, snapshot_date, api_key):
 
 
 def get_historical_player_props(event_id, snapshot_date, api_key, markets=None):
-    """Fetch pitcher_strikeouts player-prop odds for one event as they stood
-    at `snapshot_date` (ISO8601). Same 10x historical billing rate as
-    get_historical_games -- restricted to one market to keep backtest cost
-    down."""
+    """Fetch player-prop odds for one event as they stood at `snapshot_date`
+    (ISO8601). `markets` is a list of market keys; defaults to
+    HISTORICAL_PROP_MARKETS (pitcher_strikeouts). Same 10x historical billing
+    rate as get_historical_games, charged per market -- request only the
+    markets you need."""
     url = f"{HISTORICAL_BASE_URL}/sports/baseball_mlb/events/{event_id}/odds/"
     params = {
         "regions": "us",
@@ -137,9 +138,9 @@ def get_historical_player_props(event_id, snapshot_date, api_key, markets=None):
 
 def get_all_historical_player_props(date, api_key, games=None, markets=None):
     """Historical counterpart to get_all_player_props: list every game on
-    `date`, then fetch pitcher_strikeouts props for each at a snapshot as
-    close to that specific game's own commence_time as the API has data for
-    -- a single fixed daily snapshot would catch early games after they'd
+    `date` (or use the pre-listed `games`), then fetch `markets` props for
+    each at a snapshot as close to that specific game's own commence_time as
+    the API has data for -- a single fixed daily snapshot would catch early games after they'd
     already started and late games too far pregame.
 
     The games LISTING snapshot itself must be early-morning, pregame for
